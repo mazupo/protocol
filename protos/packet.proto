@@ -43,8 +43,11 @@ message QueryFileRequest {
   VideoMode     mode      = 3;
 }
 
+// One part of a file, sent back as a Stream.
 message TransferFileRequest {
   string filepath = 1; // The path of the file to transfer.
+  uint64 offset   = 2;
+  uint64 length   = 3; // At most 1 MiB. 0 means 1 MiB.
 }
 
 message ToggleTrackingRequest {
@@ -116,6 +119,7 @@ message Stream {
   message Header {
     uint64 total_length = 1;
     string mime_type    = 2; // optional, e.g. "image/jpeg", "video/mp4"
+    uint64 file_size    = 3; // The whole file, for a TransferFileRequest.
   }
 
   message Chunk {
