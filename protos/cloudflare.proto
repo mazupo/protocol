@@ -69,7 +69,7 @@ message IceServer {
 }
 
 message DataChannel {
-  string label = 1; // "_lossy" (unordered, no retransmits) or "_reliable" (ordered).
+  string label = 1; // "_lossy" (unordered, no retransmits), "_reliable" or "reply" (ordered).
   uint32 id    = 2; // Negotiated stream id in this PeerConnection.
 }
 
@@ -103,7 +103,7 @@ message Sleep {}
 message PublishOffer {
   string                sdp           = 1;
   repeated PublishTrack tracks        = 2;
-  bool                  data_channels = 3; // Open _lossy and _reliable. The offer needs channel "server-events" (id 0).
+  bool                  data_channels = 3; // Open _lossy, _reliable and reply. The offer needs channel "server-events" (id 0).
   bool                  voices        = 4; // Play the viewers' voices. Answer the worker's offers.
 }
 
@@ -115,7 +115,7 @@ message PublishAnswer {
 // The PeerConnection is connected.
 message Ready {}
 
-// The ids of _lossy and _reliable.
+// The ids of _lossy, _reliable and reply.
 message DeviceChannels {
   repeated DataChannel channels = 1;
 }
@@ -179,8 +179,8 @@ message Subscription {
 message DataSubscription {
   string               device_id  = 1;
   uint32               generation = 2;
-  repeated DataChannel channels   = 3;
-  bool                 can_reply  = 4; // Messages sent on them reach the device.
+  repeated DataChannel channels   = 3; // reply only for the controller that asked.
+  bool                 can_reply  = 4; // Messages sent on _lossy and _reliable reach the device.
 }
 
 message ViewerJoined {
@@ -246,6 +246,7 @@ message Unsubscribe {
 // Take control of the device, or wait in line.
 message TakeControl {
   string device_id = 1;
+  bool   reply     = 2; // Also get the device's reply channel.
 }
 
 // Give up control or a place in line.
