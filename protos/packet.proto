@@ -6,6 +6,7 @@ import "camera_control.proto";
 
 // ── Requests ────────────────────────────────────────────────────────────────
 
+// Peer to peer only. Ignored over an SFU.
 message DisconnectRequest {
   enum DisconnectReason {
     UNKNOWN          = 0;
@@ -87,7 +88,7 @@ message QueryFileResponse {
 
 // ── Packet bodies ───────────────────────────────────────────────────────────
 
-// A client asking the device to do something.
+// A client asking the device to do something. Only the controller, if there is one.
 message Request {
   oneof payload {
     DisconnectRequest     disconnect      = 1;
@@ -101,7 +102,7 @@ message Request {
   }
 }
 
-// A device answer small enough to travel inline on the command channel.
+// A device answer small enough for one message.
 message Response {
   oneof payload {
     RecordingResponse      recording       = 1;
@@ -110,11 +111,10 @@ message Response {
 }
 
 // A body too large for one datachannel message: a header, a run of chunks and a trailer
-// sharing a stream_id, so streams may interleave on an unordered channel and Chunk.offset
-// places each piece regardless of arrival order.
+// sharing a stream_id. Chunk.offset places each piece.
 //
-// Nothing here says what the body is: the enclosing request_id and the channel it arrived
-// on already do. mime_type is a hint, not the discriminator.
+// The header's request_id says what it is: set, an answer; empty, IPC. mime_type is a
+// hint, not the discriminator.
 message Stream {
   message Header {
     uint64 total_length = 1;
@@ -163,9 +163,12 @@ message Ipc {
 // The envelope for everything on every channel. `body` says what kind of thing this is;
 // which particular one comes from that body's own oneof, so there is no separate type
 // field to fall out of step with it.
+//
+// All go on _reliable; raw and ipc may also use _lossy. Answers go only to the asker.
 message Packet {
   // Client-generated, echoed by the device on the matching response so concurrent
   // requests of the same kind can be told apart. Empty on anything sent unprompted.
+  // On a stream, only the header has it. Clients drop answers to others' requests.
   string request_id = 1;
 
   oneof body {
