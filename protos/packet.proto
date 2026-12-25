@@ -17,8 +17,10 @@ message DisconnectRequest {
 
 // Sends camera control commands, e.g., "exposure", "gain", etc.
 message ControlCameraRequest {
+  reserved 2; // whole numbers only
+
   CameraControlId id    = 1;
-  uint32          value = 2;
+  double          value = 3; // a bool is 0 or 1
 }
 
 message TakeSnapshotRequest {
