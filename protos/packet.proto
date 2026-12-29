@@ -162,11 +162,30 @@ message Ipc {
   bytes payload = 3;
 }
 
+// ── Delivery on _lossy ──────────────────────────────────────────────────────
+
+// Goes on _lossy again until a Confirm covers it.
+message Delivery {
+  string session = 1;
+  uint64 number  = 2; // From 1, up to 64 past Confirm.number. 0 opens the session.
+  uint64 oldest  = 3; // Lower numbers are given up.
+  string viewer  = 4; // Cloudflare: "<room>/<viewer id>". LiveKit: the identity. MQTT: empty.
+  Packet packet  = 5;
+}
+
+message Confirm {
+  string          session = 1;
+  uint64          number  = 2; // All up to this one arrived.
+  repeated uint64 held    = 3; // Later ones that arrived.
+  bool            unknown = 4; // No such session.
+}
+
 // The envelope for everything on every channel. `body` says what kind of thing this is;
 // which particular one comes from that body's own oneof, so there is no separate type
 // field to fall out of step with it.
 //
-// All go on _reliable; raw and ipc may also use _lossy. Answers go only to the asker.
+// All go on _reliable; raw, ipc, delivery and confirm may also use _lossy.
+// Answers go only to the asker.
 message Packet {
   // Client-generated, echoed by the device on the matching response so concurrent
   // requests of the same kind can be told apart. Empty on anything sent unprompted.
@@ -181,5 +200,7 @@ message Packet {
     // larger one goes as a Stream on the same channel.
     bytes raw = 5;
     Ipc ipc = 6;
+    Delivery delivery = 7;
+    Confirm confirm = 8;
   }
 }
