@@ -53,8 +53,16 @@ message TransferFileRequest {
   uint64 length   = 3; // At most 1 MiB. 0 means 1 MiB.
 }
 
-message ToggleTrackingRequest {
-  bool enable = 1; // true = enable overlay, false = disable
+// Fields not set stay as they are. Answered with a DetectionsResponse.
+message SetDetectionRequest {
+  string        camera  = 1; // Camera alias. Empty = all cameras.
+  optional bool running = 2; // Run the model.
+  optional bool overlay = 3; // Draw boxes on the live video.
+}
+
+// Answered with a DetectionsResponse.
+message GetDetectionsRequest {
+  string camera = 1; // Camera alias. Empty = all cameras.
 }
 
 // No arguments, but still a message each: the arm of Request.payload they set is what
@@ -71,10 +79,6 @@ message RecordingResponse {
   string filepath     = 2; // current recording file path
 }
 
-message ToggleTrackingResponse {
-  bool enabled = 1;
-}
-
 message FileEntry {
   string filepath     = 1;
   uint32 duration_sec = 2;
@@ -88,27 +92,57 @@ message QueryFileResponse {
   VideoMode          mode  = 2;
 }
 
+// The box goes from 0 to 1 of the picture.
+message Detection {
+  uint32          class_id   = 1;
+  string          label      = 2;
+  float           confidence = 3; // 0 to 1
+  float           x          = 4; // left
+  float           y          = 5; // top
+  float           width      = 6;
+  float           height     = 7;
+  optional uint32 track_id   = 8; // Only with tracking.
+}
+
+message CameraDetections {
+  string camera  = 1; // Camera alias.
+  bool   running = 2;
+  bool   overlay = 3;
+  bool   failed  = 4; // The model failed on the last picture.
+  optional uint32    age_ms  = 5; // How old the picture is. Not set = no result yet.
+  repeated Detection objects = 6;
+}
+
+// Always a Stream.
+message DetectionsResponse {
+  repeated CameraDetections cameras = 1;
+}
+
 // ── Packet bodies ───────────────────────────────────────────────────────────
 
 // A client asking the device to do something. Only the controller, if there is one.
 message Request {
+  reserved 6; // toggle_tracking
+
   oneof payload {
     DisconnectRequest     disconnect      = 1;
     ControlCameraRequest  control_camera  = 2;
     TakeSnapshotRequest   take_snapshot   = 3;
     QueryFileRequest      query_file      = 4;
     TransferFileRequest   transfer_file   = 5;
-    ToggleTrackingRequest toggle_tracking = 6;
     StartRecordingRequest start_recording = 7;
     StopRecordingRequest  stop_recording  = 8;
+    SetDetectionRequest   set_detection   = 9;
+    GetDetectionsRequest  get_detections  = 10;
   }
 }
 
 // A device answer small enough for one message.
 message Response {
+  reserved 2; // toggle_tracking
+
   oneof payload {
-    RecordingResponse      recording       = 1;
-    ToggleTrackingResponse toggle_tracking = 2;
+    RecordingResponse recording = 1;
   }
 }
 
