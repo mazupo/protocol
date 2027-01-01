@@ -53,6 +53,16 @@ message TransferFileRequest {
   uint64 length   = 3; // At most 1 MiB. 0 means 1 MiB.
 }
 
+// Answered with a ListFolderResponse.
+message ListFolderRequest {
+  string path = 1; // Empty = the top folder.
+}
+
+// Answered with an image/jpeg Stream.
+message GetThumbnailRequest {
+  string filepath = 1;
+}
+
 // Fields not set stay as they are. Answered with a DetectionsResponse.
 message SetDetectionRequest {
   string        camera  = 1; // Camera alias. Empty = all cameras.
@@ -90,6 +100,20 @@ message FileEntry {
 message QueryFileResponse {
   repeated FileEntry files = 1;
   VideoMode          mode  = 2;
+}
+
+message FolderEntry {
+  string name        = 1;
+  bool   is_folder   = 2;
+  uint64 size        = 3;
+  uint64 modified_ms = 4; // Unix time.
+  bool   recording   = 5; // Still being written.
+}
+
+// Folders first, then files. Always a Stream.
+message ListFolderResponse {
+  string               path    = 1;
+  repeated FolderEntry entries = 2;
 }
 
 // The box goes from 0 to 1 of the picture.
@@ -134,6 +158,8 @@ message Request {
     StopRecordingRequest  stop_recording  = 8;
     SetDetectionRequest   set_detection   = 9;
     GetDetectionsRequest  get_detections  = 10;
+    ListFolderRequest     list_folder     = 11;
+    GetThumbnailRequest   get_thumbnail   = 12;
   }
 }
 
